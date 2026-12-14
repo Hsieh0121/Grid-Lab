@@ -9,7 +9,7 @@ import { check,el,field,select,slider } from './components.ts';
 
 const standalone=window.parent===window;
 const byId=<T extends HTMLElement=HTMLElement>(id:string)=>document.getElementById(id) as T;
-const send=(pluginMessage:UIMessage)=>window.parent.postMessage({pluginMessage},'*');
+const send=(pluginMessage:UIMessage)=>window.parent.postMessage(pluginMessage,'*');
 const job:Job={context:{page:null,selection:'',conflict:false},target:'custom',output:'Vector',settings:{...defaults},native:{...nativeDefaults},
   selectedGuides:[],replacement:null,canvasX:0,canvasY:0,position:'viewport'};
 let targetChosen=false, wide=false, busy=false, frame=0, inputError='', preset='';
