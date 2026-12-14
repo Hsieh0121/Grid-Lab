@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Grid Lab</title></head>
+<body>
+<header class="masthead"><div><h1>Grid Lab</h1><span class="version">v0.1.0</span></div><button id="resize" type="button" class="quiet" hidden>Widen</button></header>
+<main>
+<section class="target"><div class="section-head"><h2>Target</h2><span id="board-size"></span></div><p id="board" class="board"></p><div id="target"></div><p class="note" id="target-status"></p><div id="existing"></div></section>
+<section><div class="section-head"><h2>Output</h2></div><div id="output"></div><div id="family"></div></section>
+<section class="preview-section"><div class="section-head"><h2>Live preview</h2><span id="preview-size"></span></div><div id="preview" aria-label="Grid preview"></div><div class="preview-tools"><label><input id="reference" type="checkbox"> Reference grid</label><label><input id="checker" type="checkbox"> Transparency</label></div><p id="preview-status" class="note" role="status"></p></section>
+<section><div class="section-head"><h2>Parameters</h2></div><div id="parameters"></div><details id="advanced-section"><summary>Advanced</summary><div id="advanced"></div></details></section>
+</main>
+<footer><p id="status" role="status"></p><div class="actions"><button id="reset" type="button" class="quiet">Reset all</button><button id="export" type="button">Export SVG</button><button id="insert" type="button" class="primary">Insert grid</button></div></footer>
+<script type="module" src="/src/ui/index.ts"></script>
+</body></html>

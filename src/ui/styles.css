@@ -1,0 +1,64 @@
+:root {
+  --bg:#fff; --surface:#f4f4f2; --text:#111; --secondary:#5d5d5a;
+  --line:#c9c9c5; --strong:#111; --action:#111; --on-action:#fff; --error:#a12222;
+  --radius:2px; --step:4px; --section:16px;
+  --font:Helvetica,Arial,system-ui,sans-serif; --mono:ui-monospace,Menlo,monospace;
+  color:var(--text); background:var(--bg); font:13px/1.4 var(--font); accent-color:var(--action);
+}
+*,*::before,*::after {box-sizing:border-box}
+[hidden] {display:none!important}
+body {margin:0;min-width:0;height:100dvh;display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+.masthead,footer {padding:12px var(--section);background:var(--bg)}
+.masthead {display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--strong)}
+.masthead div {display:flex;align-items:baseline;gap:12px}
+h1 {font-size:30px;line-height:1;letter-spacing:-.075em;margin:0}
+.version,.section-head span,.number span {font:11px/1.2 var(--mono);color:var(--secondary)}
+main {overflow:auto;padding:0 var(--section)}
+section {padding:12px 0 var(--section);border-bottom:1px solid var(--line);min-width:0}
+section:last-child {border-bottom:0}
+.section-head {display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:8px}
+h2 {font-size:13px;letter-spacing:.02em;margin:0}
+p {margin:0}
+.board {font-size:16px;font-weight:700;overflow-wrap:anywhere}
+.note,#status {color:var(--secondary);font-size:11px;margin:6px 0 0;overflow-wrap:anywhere}
+.note:empty,#status:empty {display:none}
+button,select,input {font:inherit;color:inherit}
+button,select,input[type=number],input[type=text] {border:1px solid var(--line);border-radius:var(--radius);background:var(--bg);min-height:30px}
+button {padding:4px 8px;cursor:pointer;font-weight:650;white-space:nowrap}
+select,input[type=number],input[type=text] {width:100%;padding:4px 6px}
+button:hover {border-color:var(--strong)}
+button:disabled {opacity:.44;cursor:default}
+.primary {background:var(--action);color:var(--on-action);border-color:var(--action)}
+.quiet {border-color:transparent}
+.select-row,.field {display:grid;grid-template-columns: minmax(80px,1fr) minmax(116px,1.8fr);align-items:center;gap:8px;margin-top:8px;min-width:0}
+.field input[type=color] {justify-self:end;width:40px;height:26px;padding:2px;border:1px solid var(--line);background:var(--bg)}
+.slider {display:grid;grid-template-columns:minmax(74px,1fr) minmax(42px,1.4fr) minmax(69px,.74fr);gap:8px;align-items:center;margin:7px 0}
+.slider input[type=range] {width:100%;margin:0}
+.number {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:3px}
+.number input {appearance:textfield;font:12px var(--mono)}
+.number input::-webkit-inner-spin-button {appearance:none}
+.number span:empty {display:none}
+input[aria-invalid=true] {border-color:var(--error)}
+.check,.preview-tools label {display:flex;align-items:center;gap:5px;font-size:12px}
+.check {margin-top:7px}
+input[type=checkbox] {margin:0}
+#preview {display:grid;place-items:center;min-height:144px;height:clamp(144px,29vh,300px);padding:10px;border:1px solid var(--line);background:var(--surface);overflow:hidden}
+#preview svg {width:100%;height:100%;max-height:100%;background:var(--bg);object-fit:contain}
+#preview.checker svg {background:repeating-conic-gradient(#ededeb 0 25%,#fff 0 50%) 0/14px 14px}
+#preview p {max-width:28ch;text-align:center;color:var(--error)}
+.preview-tools {display:flex;justify-content:space-between;gap:8px;margin-top:8px;flex-wrap:wrap}
+details {margin-top:14px;border-top:1px solid var(--line);padding-top:8px}
+summary {font-weight:650;cursor:pointer}
+footer {border-top:1px solid var(--strong)}
+#status {margin:0 0 8px}
+#status[data-result=error] {color:var(--error)}
+.actions {display:grid;grid-template-columns:1fr 1fr 1.15fr;gap:6px}
+:focus-visible {outline:2px solid #286bc0;outline-offset:2px}
+@media(min-width:650px) {
+  body {max-width:720px;margin:auto;border-inline:1px solid var(--line)}
+}
+@media(max-width:325px) {
+  :root {--section:10px}
+  .slider {gap:4px}
+  .actions button {padding-inline:3px}
+}
