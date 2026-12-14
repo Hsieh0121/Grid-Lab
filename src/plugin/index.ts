@@ -14,7 +14,6 @@ function observeSelection() {
   send({type:'context',context:state.context});
 }
 
-const anchorName='grid-lab-origin-anchor';
 async function until<T>(read:()=>T|undefined, message:string) {
   const end=Date.now()+2500;
   do {
@@ -51,12 +50,11 @@ async function insert(job:Job) {
   let guideChanged=false;
   try {
     if(job.output!=='Native') {
-      const anchor=`<rect id="${anchorName}" x="0" y="0" width="1" height="1" fill="#000000"/>`;
       const body=result.labels.length ? result.body.replace(/<g id="Labels">.*?<\/g>/s,'') : result.body;
-      group=penpot.createShapeFromSvg(svgDocument(result.width,result.height,anchor+body));
+      group=penpot.createShapeFromSvg(svgDocument(result.width,result.height,body));
       if(!group) throw new Error('Penpot could not import the SVG.');
       const imported=group;
-      const marker=await until(()=>imported.children?.find(child=>child.name===anchorName),'Penpot did not expose the SVG origin.');
+      await until(()=>imported.children?.length&&Number.isFinite(imported.x)?true:undefined,'Penpot did not produce the SVG group.');
       const page=penpot.currentPage?.id;
       if(page!==state.context.page) throw new Error('The page changed while importing.');
       if(board) {
@@ -67,9 +65,10 @@ async function insert(job:Job) {
       if(!parent) throw new Error('No canvas root is available.');
       if(imported.parent?.id!==parent.id) parent.appendChild(imported);
       await until(()=>imported.parent?.id===parent.id?true:undefined,'Penpot refused to place the group in the target.');
-      imported.x+=x-marker.x;
-      imported.y+=y-marker.y;
-      await until(()=>Math.abs(marker.x-x)<.05&&Math.abs(marker.y-y)<.05?true:undefined,'Penpot could not align the group to the target origin.');
+      // Penpot preserves the SVG viewBox with a hidden rectangle during import.
+      imported.x=x;
+      imported.y=y;
+      await until(()=>Math.abs(imported.x-x)<.05&&Math.abs(imported.y-y)<.05?true:undefined,'Penpot could not align the group to the target origin.');
       for(const label of result.labels) {
         const text=penpot.createText(label.text);
         if(!text) throw new Error('Penpot could not create a label.');
@@ -85,7 +84,6 @@ async function insert(job:Job) {
           throw error;
         }
       }
-      marker.remove();
       imported.name=job.target==='guides'?'Grid / Existing guides':job.target==='layout'?'Grid / Board layout':result.labels.length||['Crosshair','Markers','Dashed lines'].includes(job.settings.family)
         ? `Notation / ${job.settings.family}`
         : `Grid / ${job.settings.family} / ${job.settings.representation} / ${job.settings.spacingX}px`;
