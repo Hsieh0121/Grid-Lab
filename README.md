@@ -4,6 +4,9 @@ A Penpot plugin for parametric geometric grids, native board guides, and editabl
 
 ## Install
 
+- [Penpot production manifest](https://grid-lab-seven.vercel.app/manifest.json)
+- [Standalone Grid Lab panel](https://grid-lab-seven.vercel.app/)
+
 In a Penpot design file, open **Plugins** from the toolbar, paste the manifest URL, choose **Install**, then open **Grid Lab**. Use the same production manifest link on each workstation. A local manifest works from the computer that runs the server. Installation and edit access are managed independently by Penpot.
 
 ## Workshop workflow

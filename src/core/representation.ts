@@ -77,8 +77,11 @@ export function generate(s: Settings): Primitive[] {
       }
     } else {
       const unique=new Set<string>();
+      const seam=s.width*s.division/100;
+      if(s.family==='Regional') line({a:[seam,0],b:[seam,s.height],group:'Vertical'});
       for(const polygon of polygons) for(let i=0;i<polygon.length;i++) {
         const a=polygon[i],b=polygon[(i+1)%polygon.length];
+        if(s.family==='Regional'&&a[0]===seam&&b[0]===seam) continue;
         const id=[key(a),key(b)].sort().join('/');
         if(unique.has(id)) continue;
         unique.add(id);

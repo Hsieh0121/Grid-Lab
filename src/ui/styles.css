@@ -62,3 +62,8 @@ footer {border-top:1px solid var(--strong)}
   .slider {gap:4px}
   .actions button {padding-inline:3px}
 }
+
+@media (min-height:570px) {
+  .preview-section {position:sticky;top:0;z-index:1;background:var(--bg)}
+  #preview {height:clamp(124px,24vh,240px);min-height:124px}
+}

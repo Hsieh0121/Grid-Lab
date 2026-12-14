@@ -85,3 +85,10 @@ test('native column guides preserve track margins and gutters in conversion',()=
   assert.equal(guideSvg(guide,100,100,true),'');
   assert.match(guideSvg(guide,100,100,false),/M30,0 V100/);
 });
+
+test('regional lines draw the shared seam once across mismatched subdivisions',()=>{
+  const width=400,height=300;
+  const lines=generate({...defaults,width,height,family:'Regional',spacingX:70,spacingY:125});
+  const seam=lines.filter(item=>item.kind==='edge'&&item.a[0]===200&&item.b[0]===200);
+  assert.deepEqual(seam,[{kind:'edge',group:'Vertical',a:[200,0],b:[200,300]}]);
+});
