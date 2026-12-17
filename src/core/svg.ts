@@ -27,7 +27,7 @@ export function vectorSvg(s: Settings, forPenpot=false) {
   }
   function outline(points:Point[],closed:boolean,attributes:string,pattern:StrokePattern,fill='none',cell=false) {
     if (forPenpot&&pattern.style!=='Solid') {
-      const path=patternedPath(points,closed,pattern,point,consume);
+      const path=cell&&alpha===0?'':patternedPath(points,closed,pattern,point,consume);
       const outline=path?`<path d="${path}" fill="none" ${attributes}/>`:'';
       if (!cell) return outline;
       const base=`<polygon points="${points.map(point).join(' ')}" fill="${fill==='none'?s.fill:fill}" fill-opacity="${fill==='none'?0:alpha}"/>`;

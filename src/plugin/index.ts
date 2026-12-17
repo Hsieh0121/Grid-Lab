@@ -36,14 +36,14 @@ function groupPatternedCells(imported: Group, parts: readonly number[]) {
   if (children.length===parts.length&&children.every((shape,index)=>parts[index]===1||shape.type==='group')) return;
   const expected=parts.reduce((sum,size)=>sum+size,0);
   if (children.length!==expected||children.some(shape=>shape.type==='group')) throw new Error('Penpot did not preserve the imported cell boundaries.');
-  const hasFill=(shape:Shape)=>Array.isArray(shape.fills)&&shape.fills.length>0;
+  const isBase=(shape:Shape)=>shape.strokes.length===0;
   // The base is the first child of each cell in source order. The API can expose reverse z-order.
-  if (!hasFill(children[0])) children.reverse();
+  if (!isBase(children[0])) children.reverse();
   const pairs:Shape[][]=[];
   let index=0;
   for (const size of parts) {
     const cell=children.slice(index,index+size);
-    if (!hasFill(cell[0])||size===2&&hasFill(cell[1])) throw new Error('Penpot did not preserve the closed cell base.');
+    if (!isBase(cell[0])||size===2&&isBase(cell[1])) throw new Error('Penpot did not preserve the closed cell base.');
     if (size===2) pairs.push(cell);
     index+=size;
   }
@@ -116,7 +116,7 @@ async function insert(job:Job) {
         }
       }
       imported.name=job.target==='guides'?'Grid / Existing guides':job.target==='layout'?'Grid / Board layout':result.labels.length||['Crosshair','Markers','Dashed lines'].includes(job.settings.family)
-        ? `Notation / ${job.settings.family==='Dashed lines'?'Dashed rule set':job.settings.family}`
+        ? `Notation / ${job.settings.family==='Dashed lines'?'Architectural rule set':job.settings.family}`
         : `Grid / ${job.settings.family} / ${job.settings.representation} / ${job.settings.spacingX}px`;
     }
     if(result.guide&&board&&previous) {

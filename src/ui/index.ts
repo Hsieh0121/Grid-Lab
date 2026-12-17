@@ -66,7 +66,7 @@ function refresh() {
     });
     choices.classList.add('preset-picker');
     preset.append(choices);
-    family.append(select<Family>('Grid type',families.map(type=>[type,type==='Dashed lines'?'Dashed rule set':type]),job.settings.family,value=>{
+    family.append(select<Family>('Grid type',families.map(type=>[type,type==='Dashed lines'?'Architectural rule set':type]),job.settings.family,value=>{
       job.settings=changeGridType(job.settings,value);
       refresh();
     }));

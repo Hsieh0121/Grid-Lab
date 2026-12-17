@@ -100,6 +100,5 @@ export function changeGridType(current: Settings, family: Family): Settings {
   const added = configurationKeys(next).filter(key=>!previous.includes(key) ||
     key==='spacingX'&&spacingMeaning(current.family)!==spacingMeaning(family));
   copyValues(next,defaults,added);
-  if (isRule(family)&&current.strokePattern.style==='Solid'&&!isRule(current.family)) next.strokePattern=rulePattern;
   return next;
 }
