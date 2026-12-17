@@ -1,4 +1,48 @@
-# Grid Lab 0.1.0 test report
+# Grid Lab test report
+
+## v0.1.1 · 2026-12-17
+
+Ran the baseline at `75ef1c7` and the update at `790366e` in the same Chrome session and Penpot Cloud **Grid Lab — Plugin QA** draft. Reloading the existing installation showed v0.1.1 using the existing production manifest.
+
+### Confirmed causes and fixes
+
+- The former preset label was independently stored and manually cleared on family changes. Loading a preset rebuilt all settings from global defaults except width and height. After loading, generation already used the current settings and did not reapply the preset.
+- v0.1.1 loads one vector configuration and derives its label from the active settings. Board or custom dimensions and interface controls are outside the match. The current representation falls back to Lines when a family requires it. Changing families preserves compatible settings and initializes newly applicable fields.
+- v0.1.0 produced Lines by extracting cell edges and deduplicating only identical segments. Square 30 at 1200 × 1200 therefore emitted 82 × 40 paths. The current version emits 41 horizontal and 41 vertical paths across the same bounds. The vector mark counter counts drawable primitives. SVG wrappers and Penpot's hidden import background are additional structure.
+
+### Performance comparison
+
+Square 30, Vector, Lines, 1200 × 1200, default style and transforms.
+
+| Metric | v0.1.0 | v0.1.1 |
+| --- | ---: | ---: |
+| Preview vector marks | 3,280 | 82 |
+| Penpot editable path objects | 3,280 inferred from imported SVG paths and visible layer rows. Exact count not independently measured | 82 observed path rows |
+| SVG paths | 3,280 | 82 |
+| SVG elements including root and two wrappers | 3,283 | 85 |
+| SVG file size | 309,191 bytes | 7,775 bytes |
+| Geometry generation, median | 2.76 ms | 0.029 ms |
+| Penpot insertion, click to visible success | about 5.14 s | about 1.11 s |
+
+Both SVGs were downloaded from the Penpot plugin and parsed as XML. The geometry timing used Node.js 22.17.1, 80 warm-up calls and 200 alternating runs per revision in one process. It covers geometry generation without SVG serialization. Penpot timing is one observed run per version using the same click and visible success check. It includes browser automation overhead and is not a repeatability benchmark.
+
+### Automated and Penpot Cloud verification
+
+| Area | Evidence |
+| --- | --- |
+| Build and automated tests | TypeScript, Vite and 16 automated tests passed. A separate baseline comparison checked line coverage to 0.0001 px across 36 cases with rotation, offset and non-uniform scale. |
+| Preset workflow | Loaded Square 30. Changing to Isometric retained 30 px and showed Custom. Typed 54 px, switched to Cells, and switched to Hierarchical, which restored Lines. Loaded Regional, switched through Square and Square 50, then typed 30 px and saw Square 30 restored. Reset All showed Square 100. |
+| Controls and target | Checked keyboard slider-to-numeric sync, rotation, reference grid, transparency, Widen and Narrow. Checked Custom size, Match board bounds, Native and Hybrid preview, and existing-guide choices. |
+| Editing and export | Inserted both Square 30 versions and confirmed the selected output groups. Selected an individual optimized path, inserted Isometric Cells on the test board, and selected a polygon with Fill and Stroke controls available. Exported both versions from Penpot and compared their actual SVGs. |
+| Output limit | Tested 2,002 and 4,000 valid continuous lines and rejection at 4,001. Cell and hexagonal generation also retain candidate-work guards. |
+
+### Preserved behavior and open checks
+
+Square, Rectangular, Triangular, Isometric, Oblique, Progressive, Regional and Asymmetric use continuous lines. Regional spans stop at the seam, which is emitted once. Hierarchical retains separate major and minor lines and Interrupted retains its opening. Hexagonal edges remain independent because they meet at turns. Radial uses its existing sampled rings and clipped chords. Points, Crosses, Cells and Architectural Notation retain their representation-specific output.
+
+This QA run checked the Native and Hybrid previews and existing-guide choices. Native and Hybrid writes and existing-guide conversion were last exercised in the v0.1.0 run below. Dynamic layout tracks, nested boards, native snapping, full vector transforms and two-user collaboration retain their prior verification status.
+
+## v0.1.0 · 2026-12-14
 
 Tested 2026-12-14 in Penpot Cloud 2.20.1-RC1 and Chrome using the separate **Grid Lab — Plugin QA** draft.
 
