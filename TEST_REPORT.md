@@ -1,5 +1,22 @@
 # Grid Lab test report
 
+## v0.1.2 · Isometric Grid & Stroke Style
+
+Tested in the separate Penpot Cloud **Grid Lab — Plugin QA** draft using the existing production manifest.
+
+| Check | Evidence |
+| --- | --- |
+| Build and geometry | TypeScript, Vite and 23 automated tests pass. Tests verify X at 30°, Y at 150°, Z at 90°, equal 100 px side lengths, each visibility switch, the three rhombus orientations, and compatibility across all grid families. |
+| Isometric controls | Toggled X, Y and Z individually in Penpot preview and verified the corresponding SVG group disappeared. Checked all four cell options in the panel. Inserted filled XY and unfilled XZ dashed rhombi. Selected a filled Cell group in Layers and expanded it to verify the closed base and patterned outline. |
+| Stroke style and controls | Checked all four styles in the live panel, incremented dash, gap and offset, and rotated the grid. Exported a rotated 51-path isometric SVG with Dashed X, Dotted Y and Solid Z. Parsed its dash arrays, offset, width, opacity and line cap. Per-axis color serialization was checked by automated tests. |
+| Penpot insertion and editability | Inserted a 50-path Isometric Dash-dot grid into an empty QA page, visually confirmed the dash and dot rhythm, and counted 50 selectable path rows. A separate per-axis sample was inserted and a path selected with its Stroke controls available. Penpot flattened imported SVG groups in the first test. The adapter now recreates individual patterned Cell groups from their closed base and outline, which was retested. |
+| Dense pattern | Square at 1200 × 1200 and 10 px spacing inserted successfully in Penpot with 242 preview paths. Click to visible success was about 0.83 s in a single run including browser overhead. The shared engine generated 242 paths in each output. |
+| Native and Hybrid | Native mode showed zero stroke-style controls. In Hybrid, a Dotted vector grid and a native guide were inserted together. |
+
+For the density comparison, Node.js generated the shared SVG in a median of 0.35 ms (40,595 bytes), and the Penpot compound SVG in 9.48 ms (258,539 bytes). Each result used 20 warm-up calls and 60 timed calls. Penpot uses one compound path per line and the 4,000-mark limit remains. A separate 120,000-dash-run cap bounds the insert serialization and import cost. Patterned Cells use additional Penpot objects for the closed base and group, which count against the insertion budget.
+
+SVG retains the adjustable dash arrays, offset and cap. Penpot receives editable path geometry, so its native Stroke panel cannot expose the original custom dash controls. Cap rendering and pixel-level parity were not exhaustively compared across Penpot renderers. The primary verified canvas case was Dash-dot, with Dashed, Dotted and Solid also exercised through the panel, SVG or mixed-axis insertion.
+
 ## v0.1.1 · 2026-12-17
 
 Ran the baseline at `75ef1c7` and the update at `790366e` in the same Chrome session and Penpot Cloud **Grid Lab — Plugin QA** draft. Reloading the existing installation showed v0.1.1 using the existing production manifest.
