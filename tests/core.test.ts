@@ -92,3 +92,41 @@ test('regional lines draw the shared seam once across mismatched subdivisions',(
   const seam=lines.filter(item=>item.kind==='edge'&&item.a[0]===200&&item.b[0]===200);
   assert.deepEqual(seam,[{kind:'edge',group:'Vertical',a:[200,0],b:[200,300]}]);
 });
+
+test('Square 30 emits one path per full boundary-to-boundary line',()=>{
+  const s={...defaults,spacingX:30};
+  const edges=generate(s);
+  assert.equal(edges.length,82);
+  const straight=edges.filter(edge=>edge.kind==='edge');
+  for(const [axis,group] of [[0,'Vertical'],[1,'Horizontal']] as const) {
+    const lines=straight.filter(edge=>edge.group===group);
+    assert.equal(lines.length,41);
+    lines.forEach((edge,i)=>{
+      assert.ok(Math.abs(edge.a[axis]-i*30)<1e-6);
+      assert.ok(Math.abs(edge.b[axis]-i*30)<1e-6);
+      assert.ok(Math.abs(Math.abs(edge.a[1-axis]-edge.b[1-axis])-1200)<1e-6);
+    });
+  }
+  const svg=vectorSvg(s);
+  assert.equal((svg.body.match(/<path\b/g)??[]).length,svg.count);
+});
+
+test('rectangular lines maintain axis spacing and budget actual drawable paths',()=>{
+  assert.equal(generate({...defaults,family:'Rectangular',spacingX:30,spacingY:80}).length,57);
+  assert.equal(generate({...defaults,width:1000,height:1000,spacingX:1}).length,2002);
+  assert.equal(generate({...defaults,width:1999,height:1999,spacingX:1}).length,4000);
+  assert.throws(()=>generate({...defaults,width:2000,height:1999,spacingX:1}),/density/);
+  assert.equal(generate({...defaults,width:310,height:323,spacingX:30,representation:'Cells'}).length,121);
+});
+
+test('interrupted gaps and hierarchical styles are preserved',()=>{
+  const interrupted=generate({...defaults,family:'Interrupted'});
+  const center=interrupted.filter(e=>e.kind==='edge'&&e.group==='Vertical'&&e.a[0]===600);
+  assert.equal(center.length,2);
+  assert.ok(center.some(e=>e.kind==='edge'&&e.b[1]===390));
+  assert.ok(center.some(e=>e.kind==='edge'&&e.a[1]===810));
+  const hierarchy=vectorSvg({...defaults,family:'Hierarchical',majorStroke:4,majorColor:'#123456',opacity:55});
+  assert.match(hierarchy.body,/<g id="Major">/);
+  assert.match(hierarchy.body,/stroke="#123456" stroke-width="4" stroke-opacity="0.55"/);
+  assert.match(hierarchy.body,/<g id="Minor">/);
+});

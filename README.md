@@ -1,4 +1,4 @@
-# Grid Lab v0.1.0
+# Grid Lab v0.1.1
 
 A Penpot plugin for parametric geometric grids, native board guides, and editable vector notation.
 
@@ -9,10 +9,12 @@ A Penpot plugin for parametric geometric grids, native board guides, and editabl
 
 In a Penpot design file, open **Plugins** from the toolbar, paste the manifest URL, choose **Install**, then open **Grid Lab**. Use the same production manifest link on each workstation. A local manifest works from the computer that runs the server. Installation and edit access are managed independently by Penpot.
 
+To load a new release, close the Grid Lab panel and open it again in **Plugins**. If the panel still shows the previous version, refresh the Penpot tab and reopen the plugin. The installation URL stays the same.
+
 ## Workshop workflow
 
 1. Select one board or a layer inside it. **Match board bounds** uses the board's dimensions and top-left. **Custom size** generates free-canvas artwork at the viewport center or at custom page coordinates.
-2. Select **Vector**, **Native**, or **Hybrid**. In Vector, choose a preset or grid type and representation. Use **Advanced** for rotation around the origin, scale, and offsets. For Radial, offsets move the ring center.
+2. Select **Vector**, **Native**, or **Hybrid**. Use **Preset** to load vector settings in one step, or edit the **Grid Configuration** directly. The preset name follows active vector settings. Board and custom canvas dimensions are placement settings and are kept when loading a preset. Use **Advanced** for rotation around the origin, scale, and offsets. For Radial, offsets move the ring center.
 3. Drag sliders or type values. The plugin preview updates on input. **Reset all** restores the controls. Both actions leave the canvas as it was.
 4. Choose **Insert grid** to update the canvas, or **Export SVG** to download the vector layer. Hybrid adds a separate native guide and an editable vector group. Native mode enables board-grid snapping in accordance with Penpot's snapping settings.
 5. Native guides default to **Add guide**. To replace one guide, select the numbered entry and review the confirmation. **Match existing guides** converts the selected entries to vector boundaries. **Match board layout** exports fixed, start-aligned tracks. Grid and Flex auto-layout boards use SVG export and manual absolute placement.
@@ -39,7 +41,7 @@ Local development manifest: `http://localhost:5173/manifest.json`. The plugin co
 
 - Vector insertion protects auto-layout, locked, variant and transformed boards. For auto-layout or transformed boards, export SVG and place the imported group manually. For exact dynamic layout tracks, match them manually from Penpot's layout controls.
 - Native modes use the selected board's origin. Vector rotation, scaling and offsets apply to the vector layer. Native snapping remains exclusive to native guides.
-- Vector density is capped at 4,000 marks and bounds at 20,000 px per side. Increase spacing on large or dense grids. Radial circles use sampled polygons. Distribution variants use deterministic orthogonal layouts.
+- Vector output is capped at 4,000 drawable marks after clipping. Cell-based generation also has a candidate-work guard. Square, Rectangular, Triangular, Isometric, Oblique, Progressive, Regional and Asymmetric generate continuous Lines within their respective bounds. Canvas bounds are capped at 20,000 px per side. Increase spacing on large or dense grids. Radial circles use sampled polygons. Distribution variants use deterministic orthogonal layouts.
 - Radial Cells and non-Line representations for Hierarchical and Interrupted are unavailable. Cell gaps, a separate per-cell stroke control, custom saved presets, JSON, theme integration, and guide copying across boards are deferred.
 - Match Board Layout is vector-only and limited to fixed tracks aligned to start. Dimensions are in px. Labels are editable text and can render with font-metric differences from SVG.
 

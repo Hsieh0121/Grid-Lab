@@ -1,5 +1,5 @@
-import { distributedCells, straightDistribution } from './distribution.ts';
-import { area,bounds,boxCorners,clipEdge,clipPolygon,densityError,key,lattice,LIMIT,transform,type Edge,type Point } from './geometry.ts';
+import { distributedCells, distributedLines, straightDistribution } from './distribution.ts';
+import { area,bounds,boxCorners,clipEdge,clipPolygon,densityError,key,lattice,latticeLines,LIMIT,transform,type Edge,type Point } from './geometry.ts';
 import { notation,type Label } from './notation.ts';
 import { isNotation,validate,type Settings } from './settings.ts';
 
@@ -9,7 +9,8 @@ export function generate(s: Settings): Primitive[] {
   validate(s);
   const board = {left:0,top:0,right:s.width,bottom:s.height};
   const {forward,inverse} = transform(s);
-  const domain = bounds(boxCorners(board).map(inverse));
+  const domainCorners = boxCorners(board).map(inverse);
+  const domain = bounds(domainCorners);
   const inside = ([x,y]:Point,margin=0) => x>=margin-1e-8 && y>=margin-1e-8 && x<=s.width-margin+1e-8 && y<=s.height-margin+1e-8;
   const output: Primitive[] = [];
   function add(item: Primitive) {
@@ -66,7 +67,11 @@ export function generate(s: Settings): Primitive[] {
     }
     else points(vertices);
   } else if (s.family==='Hierarchical' || s.family==='Interrupted') {
-    straightDistribution(s,domain).forEach(line);
+    for (const edge of straightDistribution(s,domain)) line(edge);
+  } else if (s.representation==='Lines' && ['Square','Rectangular','Triangular','Isometric','Oblique'].includes(s.family)) {
+    for (const edge of latticeLines(s,domainCorners)) line(edge);
+  } else if (s.representation==='Lines' && ['Progressive','Regional','Asymmetric'].includes(s.family)) {
+    for (const edge of distributedLines(s)) line(edge);
   } else {
     const polygons = ['Progressive','Regional','Asymmetric'].includes(s.family) ? distributedCells(s) : lattice(s,domain);
     if (s.representation==='Points' || s.representation==='Crosses') points(polygons.flat());
@@ -77,11 +82,8 @@ export function generate(s: Settings): Primitive[] {
       }
     } else {
       const unique=new Set<string>();
-      const seam=s.width*s.division/100;
-      if(s.family==='Regional') line({a:[seam,0],b:[seam,s.height],group:'Vertical'});
       for(const polygon of polygons) for(let i=0;i<polygon.length;i++) {
         const a=polygon[i],b=polygon[(i+1)%polygon.length];
-        if(s.family==='Regional'&&a[0]===seam&&b[0]===seam) continue;
         const id=[key(a),key(b)].sort().join('/');
         if(unique.has(id)) continue;
         unique.add(id);

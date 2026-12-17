@@ -1,7 +1,7 @@
 import './styles.css';
 import { defaults,families,inputBounds,isNotation,numeric,representations,supports,type Family,type Numeric } from '../core/settings.ts';
 import { nativeDefaults } from '../core/guides.ts';
-import { presets } from '../core/presets.ts';
+import { changeGridType,loadPreset,matchingPreset,presets } from '../core/presets.ts';
 import { svgDocument } from '../core/svg.ts';
 import type { Context,Job,Output,PluginMessage,Target,UIMessage } from '../plugin/protocol.ts';
 import { renderJob } from '../plugin/output.ts';
@@ -12,7 +12,7 @@ const byId=<T extends HTMLElement=HTMLElement>(id:string)=>document.getElementBy
 const send=(pluginMessage:UIMessage)=>window.parent.postMessage(pluginMessage,'*');
 const job:Job={context:{page:null,selection:'',conflict:false},target:'custom',output:'Vector',settings:{...defaults},native:{...nativeDefaults},
   selectedGuides:[],replacement:null,canvasX:0,canvasY:0,position:'viewport'};
-let targetChosen=false, wide=false, busy=false, frame=0, inputError='', preset='';
+let targetChosen=false, wide=false, busy=false, frame=0, inputError='';
 const links={dimensions:false,spacing:false,scale:true};
 let aspect=1;
 const preview=byId('preview'), status=byId('status'), insert=byId<HTMLButtonElement>('insert'), exportButton=byId<HTMLButtonElement>('export');
@@ -53,20 +53,20 @@ function refresh() {
     job.output=value; refresh();
   }));
   if(!selected) byId('output').append(el('p',{className:'note',textContent:'Native and Hybrid require Match board bounds.'}));
-  const family=byId('family');
-  family.replaceChildren();
-  if(vector&&!matched) {
-    family.append(select('Preset',[['','Choose a preset'],...presets.map(([name])=>[name,name] as const)],preset,value=>{
-      const chosen=presets.find(([name])=>name===value);
-      if(chosen) {
-        const {width,height}=job.settings;
-        job.settings={...defaults,...chosen[1],width,height};
-      }
-      preset=value; refresh();
-    }));
+  const manual=vector&&!matched;
+  byId('preset-section').hidden=!manual;
+  byId('configuration-section').hidden=!manual;
+  const preset=byId('preset'), family=byId('family');
+  preset.replaceChildren();family.replaceChildren();
+  if(manual) {
+    const choices=select('Preset',[['','Custom configuration',true],...presets.map(([name])=>[name,name] as const)],matchingPreset(job.settings),value=>{
+      job.settings=loadPreset(job.settings,value);
+      refresh();
+    });
+    choices.classList.add('preset-picker');
+    preset.append(choices);
     family.append(select<Family>('Grid type',families.map(type=>[type,type]),job.settings.family,value=>{
-      preset='';job.settings.family=value;
-      if(!supports(value,job.settings.representation)) job.settings.representation='Lines';
+      job.settings=changeGridType(job.settings,value);
       refresh();
     }));
     if(!isNotation(job.settings.family)) {
@@ -184,6 +184,8 @@ function buildParameters(native:boolean,vector:boolean,matched:boolean) {
 }
 
 function schedule() {
+  const preset=byId('preset').querySelector('select');
+  if(preset) preset.value=matchingPreset(job.settings);
   if(frame) return;
   frame=requestAnimationFrame(()=>{
     frame=0;
@@ -245,7 +247,7 @@ exportButton.onclick=()=>{
 };
 byId('reset').onclick=()=>{
   job.settings={...defaults};job.native={...nativeDefaults};job.replacement=null;job.output='Vector';
-  job.canvasX=0;job.canvasY=0;job.position='viewport';preset='';links.dimensions=false;links.spacing=false;links.scale=true;
+  job.canvasX=0;job.canvasY=0;job.position='viewport';links.dimensions=false;links.spacing=false;links.scale=true;
   byId<HTMLInputElement>('reference').checked=false;byId<HTMLInputElement>('checker').checked=false;
   delete status.dataset.result;status.textContent='';refresh();
 };

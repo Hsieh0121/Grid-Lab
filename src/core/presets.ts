@@ -1,4 +1,4 @@
-import { families,type Settings } from './settings.ts';
+import { defaults,families,supports,type Family,type Settings } from './settings.ts';
 type Preset=[name:string,settings:Partial<Settings>];
 export const presets:Preset[]=[
   ['Square 30',{spacingX:30}],['Square 50',{spacingX:50}],['Square 100',{}],
@@ -9,3 +9,80 @@ export const presets:Preset[]=[
   ...families.filter(family=>!['Square','Hierarchical','Rectangular','Radial','Oblique'].includes(family))
     .map((family):Preset=>[family,{family}]),
 ];
+
+const familyParameters: Partial<Record<Family, readonly (keyof Settings)[]>> = {
+  Square: ['spacingX'],
+  Rectangular: ['spacingX','spacingY'],
+  Triangular: ['spacingX'],
+  Isometric: ['spacingX'],
+  Hexagonal: ['spacingX','pointy'],
+  Oblique: ['spacingX','spacingY','angle'],
+  Radial: ['spacingX','segments','rings'],
+  Hierarchical: ['spacingX','spacingY','major','majorStroke','majorColor'],
+  Progressive: ['spacingX','spacingY','ratio'],
+  Regional: ['spacingX','spacingY','division'],
+  Interrupted: ['spacingX','spacingY','gapWidth','gapHeight','gapX','gapY'],
+  Axis: ['spacingX','label','labelSize'],
+  Dimensions: ['labelSize'],
+  'Scale marks': ['spacingX','labelSize'],
+  Crosshair: ['crossSize'],
+  Markers: ['crossSize'],
+  'Dashed lines': ['spacingX'],
+};
+
+function configurationKeys(s: Settings): (keyof Settings)[] {
+  const keys: (keyof Settings)[] = [
+    'family','representation','rotation','scaleX','scaleY','offsetX','offsetY','opacity',
+    ...familyParameters[s.family]??[],
+  ];
+  if (s.representation==='Points') return [...keys,'pointSize','pointColor'];
+  keys.push('stroke','color');
+  if (s.representation==='Crosses') keys.push('crossSize');
+  if (s.representation==='Cells') {
+    keys.push('fillCells');
+    if (s.fillCells) keys.push('fill');
+  }
+  return keys;
+}
+
+function copyValues(target: Settings, source: Settings, keys: (keyof Settings)[]) {
+  for (const key of keys) Object.assign(target,{[key]:source[key]});
+}
+
+export function loadPreset(current: Settings, name: string): Settings {
+  const definition = presets.find(([label])=>label===name);
+  if (!definition) return current;
+  const preset = {...defaults,...definition[1]};
+  const next = {...current};
+  copyValues(next,preset,configurationKeys(preset));
+  return next;
+}
+
+export function matchingPreset(current: Settings) {
+  const keys = configurationKeys(current);
+  return presets.find(([,changes])=>{
+    const preset = {...defaults,...changes};
+    return keys.every(key=>{
+      const value = current[key], expected = preset[key];
+      return typeof value==='number' && typeof expected==='number'
+        ? Math.abs(value-expected)<=1e-8
+        : value===expected;
+    });
+  })?.[0]??'';
+}
+
+function spacingMeaning(family: Family) {
+  if (family==='Axis'||family==='Dashed lines') return 'dash length';
+  if (family==='Radial'||family==='Hexagonal'||family==='Scale marks') return family;
+  return 'lattice spacing';
+}
+
+export function changeGridType(current: Settings, family: Family): Settings {
+  const representation = supports(family,current.representation) ? current.representation : 'Lines';
+  const next: Settings = {...current,family,representation};
+  const previous = configurationKeys(current);
+  const added = configurationKeys(next).filter(key=>!previous.includes(key) ||
+    key==='spacingX'&&spacingMeaning(current.family)!==spacingMeaning(family));
+  copyValues(next,defaults,added);
+  return next;
+}

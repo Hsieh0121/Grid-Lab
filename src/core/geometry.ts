@@ -72,17 +72,43 @@ export function lattice(s: Settings, domain: Box) {
     const v: Point = s.pointy ? [Math.sqrt(3)*step/2,1.5*step] : [0,Math.sqrt(3)*step];
     return tile(domain,u,v,step,(x,y) => [ring.map(([a,b]) => [x+a,y+b])]);
   }
-  const triangular = family === 'Triangular' || family === 'Isometric';
-  const alpha = family === 'Isometric' ? Math.PI/6 : 0;
-  const angle = triangular ? Math.PI/3 : radians(family === 'Oblique' ? s.angle : 90);
-  const height = triangular || family === 'Square' ? step : s.spacingY;
-  const u: Point = [step*Math.cos(alpha),step*Math.sin(alpha)];
-  const v: Point = [height*Math.cos(alpha+angle),height*Math.sin(alpha+angle)];
+  const {u,v,triangular} = latticeBasis(s);
   return tile(domain,u,v,0,(x,y) => {
     const a: Point = [x,y], b: Point = [x+u[0],y+u[1]], c: Point = [x+v[0],y+v[1]];
     const d: Point = [b[0]+v[0],b[1]+v[1]];
     return triangular ? [[a,b,c],[b,d,c]] : [[a,b,d,c]];
   });
+}
+
+function latticeBasis(s: Settings) {
+  const triangular = s.family === 'Triangular' || s.family === 'Isometric';
+  const alpha = s.family === 'Isometric' ? Math.PI/6 : 0;
+  const angle = triangular ? Math.PI/3 : radians(s.family === 'Oblique' ? s.angle : 90);
+  const step = s.spacingX;
+  const height = triangular || s.family === 'Square' ? step : s.spacingY;
+  const u: Point = [step*Math.cos(alpha),step*Math.sin(alpha)];
+  const v: Point = [height*Math.cos(alpha+angle),height*Math.sin(alpha+angle)];
+  return {u,v,triangular};
+}
+
+export function* latticeLines(s: Settings, domainCorners: Point[]): Generator<Edge> {
+  const {u,v,triangular} = latticeBasis(s);
+  yield* parallelLines(u,v,domainCorners);
+  yield* parallelLines(v,u,domainCorners);
+  if (triangular) yield* parallelLines([v[0]-u[0],v[1]-u[1]],u,domainCorners);
+}
+
+function* parallelLines(direction: Point, interval: Point, domainCorners: Point[]): Generator<Edge> {
+  const [dx,dy] = direction;
+  const [ix,iy] = interval;
+  const det = dx*iy-dy*ix;
+  const indices = bounds(domainCorners.map(([x,y]) => [(x*iy-y*ix)/det,(dx*y-dy*x)/det]));
+  const group = Math.abs(dy)<1e-8 ? 'Horizontal' : Math.abs(dx)<1e-8 ? 'Vertical' : dx*dy>0 ? 'Diagonal A' : 'Diagonal B';
+  // Extend past the inverse-mapped board before clipping in canvas coordinates.
+  const start = indices.left-1, end = indices.right+1;
+  for (let i=Math.ceil(indices.top-1e-9); i<=Math.floor(indices.bottom+1e-9); i++) {
+    yield {a:[start*dx+i*ix,start*dy+i*iy],b:[end*dx+i*ix,end*dy+i*iy],group};
+  }
 }
 
 function tile(domain: Box,u: Point,v: Point,padding: number,polygon: (x:number,y:number) => Point[][]) {

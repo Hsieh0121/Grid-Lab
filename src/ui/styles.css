@@ -67,3 +67,6 @@ footer {border-top:1px solid var(--strong)}
   .preview-section {position:sticky;top:0;z-index:1;background:var(--bg)}
   #preview {height:clamp(124px,24vh,240px);min-height:124px}
 }
+
+.preset-picker {display:block;margin-top:0}
+.preset-picker span {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
