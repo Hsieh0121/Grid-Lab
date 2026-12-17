@@ -16,6 +16,7 @@ export function vectorSvg(s: Settings, forPenpot=false) {
   const groups = new Map<string,string[]>();
   const alpha=s.opacity/100;
   let commands=0, extraObjects=0;
+  const cellParts:number[]=[];
   function consume() {
     if (++commands>120000) throw new Error('Stroke pattern is too dense for Penpot insertion. Increase dash or gap length, or export SVG.');
   }
@@ -30,6 +31,7 @@ export function vectorSvg(s: Settings, forPenpot=false) {
       const outline=path?`<path d="${path}" fill="none" ${attributes}/>`:'';
       if (!cell) return outline;
       const base=`<polygon points="${points.map(point).join(' ')}" fill="${fill==='none'?s.fill:fill}" fill-opacity="${fill==='none'?0:alpha}"/>`;
+      cellParts.push(outline?2:1);
       if (!outline) return base;
       extraObjects+=2; // The cell wrapper and the extra fill layer both import into Penpot.
       return `<g>${base}${outline}</g>`;
@@ -78,5 +80,5 @@ export function vectorSvg(s: Settings, forPenpot=false) {
   const count=[...groups.values()].reduce((total,items)=>total+items.length,0);
   if(forPenpot&&count+extraObjects>LIMIT) throw new Error('Patterned fills exceed the Penpot object limit. Increase spacing or export SVG.');
   const body=[...groups].map(([group,items])=>`<g id="${group.replaceAll(' ','-')}">${items.join('')}</g>`).join('');
-  return {body, svg:svgDocument(s.width,s.height,body), count, labels:primitives.filter(item=>item.kind==='label')};
+  return {body, svg:svgDocument(s.width,s.height,body), count, cellParts, labels:primitives.filter(item=>item.kind==='label')};
 }

@@ -11,7 +11,7 @@ export function renderJob(job:Job, forPenpot=false) {
   if(![w,h].every(n=>Number.isFinite(n)&&n>=1&&n<=20000)) throw new Error('Grid dimensions must be 1–20,000 px.');
   const guide=output!=='Vector'?nativeGuide(native):undefined;
   const guideBody=guide?guideSvg(guide,w,h,true):'';
-  const result={body:'',svg:'',guide,guideBody,width:w,height:h,count:0,labels:[] as ReturnType<typeof vectorSvg>['labels']};
+  const result={body:'',svg:'',guide,guideBody,width:w,height:h,count:0,cellParts:[] as number[],labels:[] as ReturnType<typeof vectorSvg>['labels']};
   if(output==='Native') return result;
   if(target==='guides'&&board) {
     if(!job.selectedGuides.length) throw new Error('Choose at least one existing guide.');
