@@ -8,16 +8,9 @@ export function notation(s: Settings) {
   const margin = Math.min(42,w/10,h/10), mid = h/2;
   const edge = (a:Point,b:Point,group='Notation') => edges.push({a,b,group});
   const label = (at:Point,text:string) => labels.push({at,text,size:s.labelSize});
-  const dash = (x1:number,x2:number,y:number) => {
-    const length = Math.max(5,step/5);
-    for(let x=x1;x<x2;x+=length*1.6) {
-      if(edges.length >= LIMIT) throw new Error(densityError);
-      edge([x,y],[Math.min(x+length,x2),y],'Dashes');
-    }
-  };
   if (s.family === 'Axis' || s.family === 'Dashed lines') {
     for (const y of [h/4,mid,3*h/4]) {
-      dash(margin*2,w-margin,y);
+      edge([margin*2,y],[w-margin,y],'Rules');
       if (s.family === 'Axis') label([margin,y+s.labelSize/3],s.label);
     }
   } else if (s.family === 'Dimensions') {

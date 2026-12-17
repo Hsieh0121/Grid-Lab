@@ -1,4 +1,4 @@
-# Grid Lab v0.1.1
+# Grid Lab v0.1.2
 
 A Penpot plugin for parametric geometric grids, native board guides, and editable vector notation.
 
@@ -19,6 +19,14 @@ To load a new release, close the Grid Lab panel and open it again in **Plugins**
 4. Choose **Insert grid** to update the canvas, or **Export SVG** to download the vector layer. Hybrid adds a separate native guide and an editable vector group. Native mode enables board-grid snapping in accordance with Penpot's snapping settings.
 5. Native guides default to **Add guide**. To replace one guide, select the numbered entry and review the confirmation. **Match existing guides** converts the selected entries to vector boundaries. **Match board layout** exports fixed, start-aligned tracks. Grid and Flex auto-layout boards use SVG export and manual absolute placement.
 6. For SVG-only use, open [the visual catalog](svg-library/index.html), download a sample and drag the file into a Penpot draft. Ungroup as needed to select individual elements. Penpot may import SVG text differently depending on its importer. The live plugin creates notation labels using the native text API.
+
+## Isometric axes and stroke styles
+
+- Isometric Lines offers X at 30°, Y at 150°, and Z at 90° in canvas coordinates. All three axes start visible and share the stroke. Enable **Per-axis Style** for independent color, width, opacity, and pattern. Points and Crosses use the full intersection lattice.
+- In Isometric Cells, choose **Triangles** or equal-side **XY**, **XZ**, or **YZ** rhombi. Axis visibility applies to Lines. Rotation and scaling still apply after lattice generation.
+- Vector stroke styles include Solid, Dashed, Dotted, and Dash-dot. Relevant dash, dot, gap and offset inputs appear when needed, with a choice of butt, round or square cap. **Dashed rule set** preserves the former **Dashed lines** preset as a set of three architectural rules. **Axis** uses a similar rule layout with labels.
+- Preview and Export SVG use standard SVG stroke attributes. Penpot receives compound editable paths for custom patterns because its Plugin API does not expose custom dash arrays or phase. Change the pattern in Grid Lab and insert again. A patterned Cell in Penpot has a closed base and a compound outline grouped together. Use the base for fill edits or booleans. Native guides use their built-in appearance. Hybrid applies custom strokes to the vector layer.
+- Penpot insertion also checks the number of generated dash runs. Increase dash or gap length or use Export SVG if the document would receive more than 120,000 runs.
 
 ## Develop
 

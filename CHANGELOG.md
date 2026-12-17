@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.2
+
+- Added isometric axis visibility, optional per-axis styles and independent triangle or XY/XZ/YZ rhombus cells.
+- Added shared Solid, Dashed, Dotted and Dash-dot strokes and contextual pattern controls for vector grids and notation.
+- Kept the former Dashed lines preset as Dashed rule set and converted architectural rules to continuous paths with stroke patterns.
+- Added compound Penpot paths for custom patterns and regression tests for isometric geometry, SVG and the insertion budget.
+
 ## 0.1.1 · 2026-12-17
 
 - Separated preset loading from manual grid configuration and derived preset matching from effective vector settings.

@@ -37,7 +37,7 @@ async function insert(job:Job) {
   if (job.target!=='custom'&&!board) throw new Error('Select one target board or choose Custom size.');
   if (job.output!=='Vector'&&(!info || info.guideBlock || job.target!=='board')) throw new Error(info?.guideBlock||'Native guides require Match board bounds.');
   if (job.output!=='Native'&&info?.vectorBlock) throw new Error(info.vectorBlock);
-  const result=renderJob(job);
+  const result=renderJob(job,true);
   if(job.output!=='Native'&&!result.count) throw new Error('There is no vector geometry inside the bounds.');
   const center=penpot.viewport.center;
   const x=info?.x??(job.position==='coordinates'?job.canvasX:center.x-result.width/2);
@@ -85,7 +85,7 @@ async function insert(job:Job) {
         }
       }
       imported.name=job.target==='guides'?'Grid / Existing guides':job.target==='layout'?'Grid / Board layout':result.labels.length||['Crosshair','Markers','Dashed lines'].includes(job.settings.family)
-        ? `Notation / ${job.settings.family}`
+        ? `Notation / ${job.settings.family==='Dashed lines'?'Dashed rule set':job.settings.family}`
         : `Grid / ${job.settings.family} / ${job.settings.representation} / ${job.settings.spacingX}px`;
     }
     if(result.guide&&board&&previous) {

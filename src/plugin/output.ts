@@ -2,7 +2,7 @@ import { guideSvg,nativeGuide,trackSvg } from '../core/guides.ts';
 import { svgDocument,vectorSvg } from '../core/svg.ts';
 import type { Job } from './protocol.ts';
 
-export function renderJob(job:Job) {
+export function renderJob(job:Job, forPenpot=false) {
   const {context,target,output,native}=job;
   const board=context.board;
   const useBoard=target!=='custom';
@@ -27,7 +27,7 @@ export function renderJob(job:Job) {
     result.body=trackSvg(board.tracks.columns,'column',w,h,color,opacity,false,settings.stroke)+
       trackSvg(board.tracks.rows,'row',w,h,color,opacity,false,settings.stroke);
   } else {
-    return {...result,...vectorSvg(settings)};
+    return {...result,...vectorSvg(settings,forPenpot)};
   }
   result.count=(result.body.match(/<path\b/g)??[]).length;
   if(result.count>4000) throw new Error('Too many guide boundaries. Choose fewer guides.');

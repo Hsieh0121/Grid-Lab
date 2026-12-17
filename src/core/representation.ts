@@ -4,7 +4,7 @@ import { notation,type Label } from './notation.ts';
 import { isNotation,validate,type Settings } from './settings.ts';
 
 type Primitive = ({ kind:'edge' } & Edge) | { kind:'cell'; points:Point[] } |
-  { kind:'point'; at:Point } | { kind:'ring'; points:Point[] } | ({kind:'label'} & Label);
+  { kind:'point'; at:Point } | { kind:'ring'|'arc'; points:Point[] } | ({kind:'label'} & Label);
 export function generate(s: Settings): Primitive[] {
   validate(s);
   const board = {left:0,top:0,right:s.width,bottom:s.height};
@@ -60,9 +60,23 @@ export function generate(s: Settings): Primitive[] {
     }
     if(s.representation==='Lines') for(let j=1;j<=s.rings;j++) {
       const ring=Array.from({length:128},(_,i)=>at(j*s.spacingX,i*Math.PI/64));
-      if(ring.every(p=>inside(forward(p)))) add({kind:'ring',points:ring.map(forward)});
+      const canvasRing=ring.map(forward), outside=canvasRing.findIndex(p=>!inside(p));
+      if(outside<0) add({kind:'ring',points:canvasRing});
       else {
-        for(let i=0;i<ring.length;i++) line({a:ring[i],b:ring[(i+1)%ring.length],group:'Rings'});
+        let arc:Point[]=[];
+        for(let i=0;i<canvasRing.length;i++) {
+          const index=(outside+i)%canvasRing.length;
+          const clipped=clipEdge({a:canvasRing[index],b:canvasRing[(index+1)%canvasRing.length],group:'Rings'},board);
+          if(arc.length&&(!clipped||key(arc.at(-1)!)!==key(clipped.a))) {
+            add({kind:'arc',points:arc});
+            arc=[];
+          }
+          if(clipped) {
+            if(!arc.length) arc.push(clipped.a);
+            arc.push(clipped.b);
+          }
+        }
+        if(arc.length) add({kind:'arc',points:arc});
       }
     }
     else points(vertices);

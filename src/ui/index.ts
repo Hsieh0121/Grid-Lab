@@ -1,5 +1,6 @@
+import { activePatternNumbers,caps,patternNumbers,styles,type AxisStroke,type StrokePattern } from '../core/stroke.ts';
 import './styles.css';
-import { defaults,families,inputBounds,isNotation,numeric,representations,supports,type Family,type Numeric } from '../core/settings.ts';
+import { defaults,families,inputBounds,isNotation,isoAxes,isoCells,numeric,representations,supports,type Family,type Numeric } from '../core/settings.ts';
 import { nativeDefaults } from '../core/guides.ts';
 import { changeGridType,loadPreset,matchingPreset,presets } from '../core/presets.ts';
 import { svgDocument } from '../core/svg.ts';
@@ -59,13 +60,13 @@ function refresh() {
   const preset=byId('preset'), family=byId('family');
   preset.replaceChildren();family.replaceChildren();
   if(manual) {
-    const choices=select('Preset',[['','Custom configuration',true],...presets.map(([name])=>[name,name] as const)],matchingPreset(job.settings),value=>{
+    const choices=select('Preset',[['','Custom configuration',true],...presets.map(([name])=>[name,name==='Dashed lines'?'Dashed rule set':name] as const)],matchingPreset(job.settings),value=>{
       job.settings=loadPreset(job.settings,value);
       refresh();
     });
     choices.classList.add('preset-picker');
     preset.append(choices);
-    family.append(select<Family>('Grid type',families.map(type=>[type,type]),job.settings.family,value=>{
+    family.append(select<Family>('Grid type',families.map(type=>[type,type==='Dashed lines'?'Dashed rule set':type]),job.settings.family,value=>{
       job.settings=changeGridType(job.settings,value);
       refresh();
     }));
@@ -123,6 +124,7 @@ function buildParameters(native:boolean,vector:boolean,matched:boolean) {
     }
   }
   if(native) {
+    parameters.append(el('p',{className:'note',textContent:'Native guides use Penpot’s built-in line appearance. In Hybrid, stroke styles apply to the vector layer.'}));
     const n=job.native,board=job.context.board;
     parameters.append(select('Guide type',[['square','Square'],['column','Columns'],['row','Rows']],n.type,value=>{n.type=value;refresh();}));
     if(n.type==='square') {
@@ -145,13 +147,48 @@ function buildParameters(native:boolean,vector:boolean,matched:boolean) {
         job.replacement===null?'add':String(job.replacement),value=>{job.replacement=value==='add'?null:Number(value);schedule();}));
     }
   }
+  function patternControls(where:HTMLElement, name:string, pattern:StrokePattern, update:(value:StrokePattern)=>void) {
+    where.append(select(name+'Stroke Style',styles.map(style=>[style,style]),pattern.style,style=>{
+      update({...pattern,style,cap:style==='Dotted'?'round':pattern.cap});
+      refresh();
+    }));
+    where.append(select(name+'Line Cap',caps.map(cap=>[cap,cap[0].toUpperCase()+cap.slice(1)]),pattern.cap,cap=>{
+      update({...pattern,cap});
+      refresh();
+    }));
+    const names={dash:'Dash Length',gap:'Gap Length',dot:'Dot Length',offset:'Dash Offset'};
+    for (const key of activePatternNumbers(pattern.style)) {
+      const [min,max,step]=patternNumbers[key];
+      where.append(slider(name+names[key],pattern[key],{min,max,low:min,high:max,step,unit:'px'},value=>{
+        pattern={...pattern,[key]:value};
+        update(pattern);
+        schedule();
+      },warn));
+    }
+  }
+
   if(vector&&job.target!=='guides') {
     const rep=s.representation, notation=isNotation(f);
     if(!matched) {
-      if(!notation&&!['Asymmetric'].includes(f) || ['Axis','Dashed lines','Scale marks'].includes(f)) param('spacingX');
+      if(!notation&&!['Asymmetric'].includes(f) || f==='Scale marks') param('spacingX');
       if(['Rectangular','Oblique','Hierarchical','Progressive','Regional','Interrupted'].includes(f)) {
         param('spacingY');
         parameters.append(check('Link spacing X / Y',links.spacing,value=>{links.spacing=value;}));
+      }
+      if(f==='Isometric'&&rep==='Lines') {
+        for (const axis of isoAxes) {
+          parameters.append(check(`Show ${axis} Axis`,s.axisVisibility[axis],value=>{
+            s.axisVisibility={...s.axisVisibility,[axis]:value};
+            refresh();
+          }));
+        }
+        parameters.append(check('Per-axis Style',s.perAxis,value=>{s.perAxis=value;refresh();}));
+      }
+      if(f==='Isometric'&&rep==='Cells') {
+        parameters.append(select('Cell geometry',isoCells.map(kind=>[kind,kind==='Triangles'?kind:`${kind} rhombi`]),s.isoCell,kind=>{
+          s.isoCell=kind;
+          schedule();
+        }));
       }
       if(f==='Oblique') param('angle');
       if(f==='Radial') {param('segments');param('rings');}
@@ -178,7 +215,34 @@ function buildParameters(native:boolean,vector:boolean,matched:boolean) {
     if(rep!=='Points'||matched) param('stroke');
     param('opacity');
     const key=rep==='Points'&&!matched?'pointColor':'color';
-    parameters.append(field(key==='color'?'Vector color':'Point color','color',s[key],value=>{s[key]=value;schedule();}));
+    parameters.append(field(key==='color'?'Stroke Color':'Point color','color',s[key],value=>{s[key]=value;schedule();}));
+    if (!matched&&rep!=='Points') {
+      patternControls(parameters,'',s.strokePattern,value=>{s.strokePattern=value;});
+      if (s.strokePattern.style!=='Solid'||f==='Isometric'&&s.perAxis) {
+        parameters.append(el('p',{className:'note',textContent:'Penpot inserts custom patterns as editable path segments. Dash settings stay adjustable in Grid Lab.'}));
+      }
+      if (f==='Isometric'&&rep==='Lines'&&s.perAxis) {
+        for (const axis of isoAxes.filter(axis=>s.axisVisibility[axis])) {
+          const title=`${axis} Axis`;
+          const block=el('details',{className:'axis-style'});
+          block.append(el('summary',{textContent:title+' Style'}));
+          const inherited=():AxisStroke=>({...s.strokePattern,color:s.color,width:s.stroke,opacity:s.opacity});
+          const style=s.axisStrokes[axis]??inherited();
+          const update=(patch:Partial<AxisStroke>)=>{
+            s.axisStrokes={...s.axisStrokes,[axis]:{...(s.axisStrokes[axis]??inherited()),...patch}};
+            schedule();
+          };
+          block.append(field(title+' Color','color',style.color,color=>update({color})));
+          for (const [key,label,unit,min,max,step] of [
+            ['width','Stroke Width','px',0.1,24,0.1],['opacity','Opacity','%',0,100,1],
+          ] as const) {
+            block.append(slider(title+' '+label,style[key],{min,max,low:min,high:max,step,unit},value=>update({[key]:value}),warn));
+          }
+          patternControls(block,title+' ',style,({style,cap,dash,gap,dot,offset})=>update({style,cap,dash,gap,dot,offset}));
+          parameters.append(block);
+        }
+      }
+    }
   }
   byId('advanced-section').hidden=!advanced.children.length;
 }

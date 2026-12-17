@@ -1,3 +1,9 @@
+import { strokeDefaults,validatePattern,type AxisStroke,type StrokePattern } from './stroke.ts';
+
+export const isoAxes = ['X','Y','Z'] as const;
+export type IsoAxis = typeof isoAxes[number];
+export const isoCells = ['Triangles','XY','XZ','YZ'] as const;
+
 export const families = ['Square', 'Rectangular', 'Triangular', 'Isometric', 'Hexagonal', 'Oblique', 'Radial', 'Hierarchical', 'Progressive', 'Regional', 'Interrupted', 'Asymmetric', 'Axis', 'Dimensions', 'Scale marks', 'Crosshair', 'Markers', 'Dashed lines'] as const;
 export type Family = typeof families[number];
 export const representations = ['Lines', 'Points', 'Crosses', 'Cells'] as const;
@@ -18,9 +24,19 @@ export const numeric = {
 } as const;
 export type Numeric = keyof typeof numeric;
 export type Settings = Record<Numeric, number> & {
+  strokePattern: StrokePattern;
+  axisVisibility: Record<IsoAxis,boolean>;
+  axisStrokes: Partial<Record<IsoAxis,AxisStroke>>;
+  perAxis: boolean;
+  isoCell: typeof isoCells[number];
   family: Family; representation: Representation; color: string; majorColor: string; fill: string; fillCells: boolean; pointColor: string; label: string; pointy: boolean;
 };
 export const defaults: Settings = {
+  strokePattern: strokeDefaults,
+  axisVisibility: {X:true,Y:true,Z:true},
+  axisStrokes: {},
+  perAxis: false,
+  isoCell: 'Triangles',
   ...Object.fromEntries(Object.entries(numeric).map(([key, spec]) => [key, spec[0]])) as Record<Numeric, number>,
   family: 'Square', representation: 'Lines', color: '#000000', majorColor: '#555555', fill: '#e5e5e5', fillCells: false, pointColor: '#000000', label: 'A', pointy: false,
 };
@@ -42,5 +58,16 @@ export function validate(s: Settings) {
   }
   if (!families.includes(s.family) || !representations.includes(s.representation) || !supports(s.family, s.representation)) throw new Error('Choose a supported grid and representation.');
   if (![s.color, s.majorColor, s.fill, s.pointColor].every(color => /^#[0-9a-f]{6}$/i.test(color))) throw new Error('Colors must have six hexadecimal digits.');
+  if (s.representation!=='Points') validatePattern(s.strokePattern);
+  if (s.family==='Isometric'&&s.representation==='Lines'&&s.perAxis) {
+    for (const axis of isoAxes) {
+      const stroke=s.axisStrokes[axis];
+      if (!s.axisVisibility[axis]||!stroke) continue;
+      validatePattern(stroke);
+      if (!/^#[a-f0-9]{6}$/i.test(stroke.color)||!Number.isFinite(stroke.width)||stroke.width<0.1||stroke.width>24||
+          !Number.isFinite(stroke.opacity)||stroke.opacity<0||stroke.opacity>100) throw new Error(`Invalid ${axis} axis stroke.`);
+    }
+  }
+  if (s.family==='Isometric'&&s.representation==='Cells'&&!isoCells.includes(s.isoCell)) throw new Error('Choose an isometric cell plane.');
   if (![s.rings, s.segments, s.major].every(Number.isInteger)) throw new Error('Ring, segment and interval counts must be integers.');
 }

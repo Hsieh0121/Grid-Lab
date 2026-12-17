@@ -1,7 +1,7 @@
-import type { Settings } from './settings.ts';
+import type { IsoAxis, Settings } from './settings.ts';
 
 export type Point = readonly [number, number];
-export type Edge = { a: Point; b: Point; group: string; major?: boolean };
+export type Edge = { a: Point; b: Point; group: string; axis?: IsoAxis; major?: boolean };
 export type Box = { left: number; top: number; right: number; bottom: number };
 export const LIMIT = 4000;
 export const densityError = 'Grid exceeds the safe density limit. Increase spacing or reduce the area.';
@@ -72,7 +72,13 @@ export function lattice(s: Settings, domain: Box) {
     const v: Point = s.pointy ? [Math.sqrt(3)*step/2,1.5*step] : [0,Math.sqrt(3)*step];
     return tile(domain,u,v,step,(x,y) => [ring.map(([a,b]) => [x+a,y+b])]);
   }
-  const {u,v,triangular} = latticeBasis(s);
+  let {u,v,triangular} = latticeBasis(s);
+  if (s.family==='Isometric'&&s.representation==='Cells'&&s.isoCell!=='Triangles') {
+    const y: Point=[v[0]-u[0],v[1]-u[1]];
+    if (s.isoCell==='YZ') u=y;
+    if (s.isoCell==='XY') v=y;
+    triangular=false;
+  }
   return tile(domain,u,v,0,(x,y) => {
     const a: Point = [x,y], b: Point = [x+u[0],y+u[1]], c: Point = [x+v[0],y+v[1]];
     const d: Point = [b[0]+v[0],b[1]+v[1]];
@@ -93,21 +99,27 @@ function latticeBasis(s: Settings) {
 
 export function* latticeLines(s: Settings, domainCorners: Point[]): Generator<Edge> {
   const {u,v,triangular} = latticeBasis(s);
+  if (s.family==='Isometric') {
+    if (s.axisVisibility.X) yield* parallelLines(u,v,domainCorners,'X');
+    if (s.axisVisibility.Y) yield* parallelLines([v[0]-u[0],v[1]-u[1]],u,domainCorners,'Y');
+    if (s.axisVisibility.Z) yield* parallelLines(v,u,domainCorners,'Z');
+    return;
+  }
   yield* parallelLines(u,v,domainCorners);
   yield* parallelLines(v,u,domainCorners);
   if (triangular) yield* parallelLines([v[0]-u[0],v[1]-u[1]],u,domainCorners);
 }
 
-function* parallelLines(direction: Point, interval: Point, domainCorners: Point[]): Generator<Edge> {
+function* parallelLines(direction: Point, interval: Point, domainCorners: Point[], axis?: IsoAxis): Generator<Edge> {
   const [dx,dy] = direction;
   const [ix,iy] = interval;
   const det = dx*iy-dy*ix;
   const indices = bounds(domainCorners.map(([x,y]) => [(x*iy-y*ix)/det,(dx*y-dy*x)/det]));
-  const group = Math.abs(dy)<1e-8 ? 'Horizontal' : Math.abs(dx)<1e-8 ? 'Vertical' : dx*dy>0 ? 'Diagonal A' : 'Diagonal B';
+  const group = axis ? `${axis} Axis` : Math.abs(dy)<1e-8 ? 'Horizontal' : Math.abs(dx)<1e-8 ? 'Vertical' : dx*dy>0 ? 'Diagonal A' : 'Diagonal B';
   // Extend past the inverse-mapped board before clipping in canvas coordinates.
   const start = indices.left-1, end = indices.right+1;
   for (let i=Math.ceil(indices.top-1e-9); i<=Math.floor(indices.bottom+1e-9); i++) {
-    yield {a:[start*dx+i*ix,start*dy+i*iy],b:[end*dx+i*ix,end*dy+i*iy],group};
+    yield {a:[start*dx+i*ix,start*dy+i*iy],b:[end*dx+i*ix,end*dy+i*iy],group,...(axis?{axis}:{})};
   }
 }
 

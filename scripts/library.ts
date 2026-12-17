@@ -1,5 +1,6 @@
 import { mkdirSync,writeFileSync } from 'node:fs';
 import { defaults } from '../src/core/settings.ts';
+import { loadPreset } from '../src/core/presets.ts';
 import { vectorSvg } from '../src/core/svg.ts';
 import type { Settings } from '../src/core/settings.ts';
 
@@ -39,7 +40,9 @@ for(const [folder,title,entries] of folders) {
   for(const [name,settings] of entries) {
     const slug=name.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/-$/,'');
     const filename=`${folder}/${slug}.svg`;
-    const result=vectorSvg({...defaults,width:1200,height:800,...settings});
+    const family=settings.family;
+    const base=family==='Axis'||family==='Dashed lines'?loadPreset(defaults,family):defaults;
+    const result=vectorSvg({...base,width:1200,height:800,...settings});
     if(!result.count) throw new Error(`Empty library asset ${filename}`);
     writeFileSync(`${root}/${filename}`,result.svg+'\n');
     overview+=`<article><a href="${filename}" download><img src="${filename}" alt=""><span>${name}</span><small>SVG ↓</small></a></article>`;
